@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ตรวจห้อง</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg: #F7F6F3; --surface: #FFFFFF; --surface2: #F0EEE9;
+  --border: #E2DDD6; --text: #1A1A18; --text2: #6B6860; --text3: #9C9A94;
+  --teal: #0F7B6C; --teal-bg: #E6F4F1; --teal-light: #5DCAA5;
+  --blue: #1A5CDB; --blue-bg: #EAF0FC;
+  --red: #C0392B; --red-bg: #FDECEA;
+  --green: #1E7A45; --green-bg: #E8F5EE;
+  --amber: #B45309; --amber-bg: #FEF3C7;
+  --radius: 14px; --radius-sm: 8px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; max-width: 430px; margin: 0 auto;
+}
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* LOGIN */
+#screen-login { justify-content: center; align-items: center; padding: 2rem 1.5rem; background: var(--surface); }
+.login-logo { width: 72px; height: 72px; background: var(--teal); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 32px; }
+.login-title { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+.login-sub { font-size: 14px; color: var(--text2); text-align: center; margin-bottom: 2rem; }
+.input-group { width: 100%; margin-bottom: 12px; }
+.input-group label { font-size: 12px; font-weight: 700; color: var(--text3); display: block; margin-bottom: 6px; letter-spacing: .05em; text-transform: uppercase; }
+.input-group input { width: 100%; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 16px; color: var(--text); background: var(--bg); outline: none; transition: border-color .2s; }
+.input-group input:focus { border-color: var(--teal); }
+.btn-primary { width: 100%; padding: 15px; background: var(--teal); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: opacity .2s; }
+.btn-primary:active { opacity: .85; }
+.login-error { font-size: 13px; color: var(--red); text-align: center; margin-top: 10px; min-height: 20px; }
+
+/* PIN */
+.pin-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100; align-items: flex-end; justify-content: center; }
+.pin-overlay.show { display: flex; }
+.pin-sheet { background: var(--surface); border-radius: 24px 24px 0 0; padding: 2rem 1.5rem 2.5rem; width: 100%; max-width: 430px; }
+.pin-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.pin-sub { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; }
+.pin-dots { display: flex; gap: 12px; justify-content: center; margin-bottom: 1.5rem; }
+.pin-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--border); transition: background .15s; }
+.pin-dot.filled { background: var(--teal); }
+.pin-pad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.pin-key { padding: 16px; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 20px; font-weight: 600; text-align: center; cursor: pointer; transition: background .15s; }
+.pin-key:active { background: var(--teal-bg); }
+.pin-key.del { font-size: 16px; color: var(--text2); }
+.pin-error { font-size: 13px; color: var(--red); text-align: center; margin-top: 8px; min-height: 18px; }
+
+/* APP HEADER */
+.app-header { background: var(--surface); padding: 14px 16px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.header-back { width: 36px; height: 36px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; flex-shrink: 0; }
+.header-title { font-size: 17px; font-weight: 700; flex: 1; }
+.header-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: var(--teal-bg); color: var(--teal); }
+.header-badge.inspector { background: var(--blue-bg); color: var(--blue); }
+.header-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue-bg); color: var(--blue); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; border: 1.5px solid var(--border); }
+
+/* PHOTO HERO */
+.photo-hero { background: var(--teal); padding: 1.5rem 1.5rem 1.25rem; color: #fff; }
+.photo-hero-greeting { font-size: 13px; opacity: .8; margin-bottom: 3px; }
+.photo-hero-name { font-size: 24px; font-weight: 800; }
+.inspector-hero { background: var(--blue); padding: 1.25rem 1.5rem 1rem; color: #fff; display: flex; align-items: center; gap: 12px; }
+.inspector-hero-left { flex: 1; }
+.inspector-hero-greeting { font-size: 13px; opacity: .8; margin-bottom: 2px; }
+.inspector-hero-name { font-size: 20px; font-weight: 800; }
+.inspector-hero-role { font-size: 12px; opacity: .75; margin-top: 2px; }
+.hero-logout-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: var(--radius-sm); padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.hero-logout-btn:active { background: rgba(255,255,255,.3); }
+
+/* STATS */
+.inspector-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 1.25rem; }
+.stat-card { background: var(--surface); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; border: 1px solid var(--border); }
+.stat-num { font-size: 24px; font-weight: 800; }
+.stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.stat-card.s-pending .stat-num { color: var(--amber); }
+.stat-card.s-pass .stat-num { color: var(--green); }
+.stat-card.s-issue .stat-num { color: var(--red); }
+
+/* ROOM LIST */
+.room-list { padding: 0 1.25rem 6rem; }
+.section-label { font-size: 12px; font-weight: 700; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+.room-row { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color .2s; }
+.room-row:active { border-color: var(--blue); background: var(--blue-bg); }
+.room-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.room-dot.pending { background: var(--amber); }
+.room-dot.pass { background: var(--green); }
+.room-dot.issue { background: var(--red); }
+.room-row-num { font-size: 16px; font-weight: 700; flex: 1; }
+.room-row-count { font-size: 12px; color: var(--text3); }
+.room-row-arrow { color: var(--text3); font-size: 18px; }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: var(--surface); border-top: 1px solid var(--border); display: flex; padding-bottom: env(safe-area-inset-bottom,0); z-index: 50; }
+.nav-item { flex: 1; padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; color: var(--text3); font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+.nav-item.active { color: var(--blue); }
+.nav-icon { font-size: 22px; }
+
+/* PHOTO SCREEN */
+#screen-photo { background: var(--bg); }
+.photo-body { padding: 1.5rem; flex: 1; }
+.room-input-card { background: var(--surface); border-radius: var(--radius); padding: 1.25rem; border: 1px solid var(--border); margin-bottom: 1.25rem; }
+.room-input-row { display: flex; gap: 10px; align-items: center; }
+.room-input-row input { flex: 1; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 22px; font-weight: 700; color: var(--text); background: var(--bg); outline: none; letter-spacing: .05em; }
+.room-input-row input:focus { border-color: var(--teal); }
+.room-input-row input::placeholder { font-size: 15px; font-weight: 400; }
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+.action-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.25rem 1rem; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; }
+.action-card:active { background: var(--teal-bg); border-color: var(--teal); }
+.action-icon { font-size: 30px; margin-bottom: 8px; }
+.action-label { font-size: 14px; font-weight: 600; }
+.action-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+/* PREVIEW SECTION */
+.preview-section { display: none; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 1.25rem; }
+.preview-section.show { display: block; }
+.preview-header { padding: 12px 16px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.preview-clear { font-size: 12px; color: var(--red); font-weight: 600; cursor: pointer; }
+.preview-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; padding: 2px; }
+.preview-thumb { aspect-ratio: 1; position: relative; overflow: hidden; cursor: pointer; }
+.preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview-thumb .remove-btn { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.preview-add-more { aspect-ratio: 1; background: var(--bg); border: 1.5px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-size: 11px; color: var(--text3); font-weight: 600; }
+.preview-add-more .add-icon { font-size: 22px; }
+.send-btn { width: 100%; padding: 15px; background: var(--teal); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .2s; }
+.send-btn:active { opacity: .85; }
+.send-btn:disabled { background: var(--border); color: var(--text3); cursor: not-allowed; }
+
+/* upload progress */
+.upload-progress { display: none; background: var(--surface); border-radius: var(--radius); padding: 1.25rem; border: 1px solid var(--border); margin-bottom: 1rem; }
+.upload-progress.show { display: block; }
+.progress-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.progress-bar-wrap { background: var(--border); border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--teal); border-radius: 4px; width: 0; transition: width .3s; }
+.progress-status { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+/* REVIEW SCREEN */
+#screen-review { background: var(--bg); }
+.review-room-label { padding: 1rem 1.5rem 0; font-size: 13px; color: var(--text2); font-weight: 600; }
+.review-counter { padding: .4rem 1.5rem 0; font-size: 12px; color: var(--text3); }
+.card-stack { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1rem 1.5rem; }
+.photo-card { width: 100%; background: var(--surface); border-radius: 20px; border: 1px solid var(--border); overflow: hidden; }
+.photo-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.photo-card-placeholder { width: 100%; aspect-ratio: 4/3; background: var(--surface2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text3); }
+.photo-card-placeholder .ph-icon { font-size: 48px; }
+.photo-card-placeholder .ph-label { font-size: 15px; font-weight: 600; color: var(--text2); }
+.photo-card-placeholder .ph-sub { font-size: 12px; }
+.photo-info { padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+.photo-spot { font-size: 13px; font-weight: 700; background: var(--teal-bg); color: var(--teal); padding: 4px 10px; border-radius: 20px; }
+.photo-time { font-size: 12px; color: var(--text3); flex: 1; text-align: right; }
+.swipe-actions { display: flex; gap: 14px; justify-content: center; padding: 0 1.5rem 1.5rem; }
+.swipe-btn { flex: 1; padding: 16px; border-radius: var(--radius); border: 2px solid; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.swipe-btn.fail { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+.swipe-btn.fail:active { background: var(--red); color: #fff; }
+.swipe-btn.pass { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.swipe-btn.pass:active { background: var(--green); color: #fff; }
+
+/* LOG SCREEN */
+#screen-log { background: var(--bg); }
+.log-list { padding: 1rem 1.25rem 6rem; flex: 1; overflow-y: auto; }
+.log-day-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; margin: 1rem 0 8px; }
+.log-item { background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 6px; display: flex; gap: 12px; align-items: flex-start; }
+.log-dot-wrap { padding-top: 2px; }
+.log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+.log-dot.upload { background: var(--teal); }
+.log-dot.pass { background: var(--green); }
+.log-dot.issue { background: var(--red); }
+.log-body { flex: 1; }
+.log-action { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.log-meta { font-size: 12px; color: var(--text3); }
+.log-time { font-size: 11px; color: var(--text3); text-align: right; white-space: nowrap; padding-top: 2px; }
+.log-empty { text-align: center; padding: 3rem 1.5rem; color: var(--text3); }
+.log-empty .e-icon { font-size: 36px; margin-bottom: 10px; }
+.log-empty .e-title { font-size: 15px; font-weight: 600; color: var(--text2); }
+
+/* ISSUE ROOMS SCREEN */
+#screen-issues { background: var(--bg); }
+.issue-hero { background: var(--red); padding: 1.25rem 1.5rem 1rem; color: #fff; display: flex; align-items: center; gap: 12px; }
+.issue-hero-left { flex: 1; }
+.issue-hero-greeting { font-size: 13px; opacity: .8; margin-bottom: 2px; }
+.issue-hero-name { font-size: 20px; font-weight: 800; }
+.issue-list { padding: 1rem 1.25rem 6rem; flex: 1; }
+.issue-card { background: var(--surface); border-radius: var(--radius); border: 1.5px solid var(--border); overflow: hidden; margin-bottom: 10px; }
+.issue-card-header { padding: 12px 16px; background: var(--red-bg); border-bottom: 1px solid #f5c6c2; display: flex; align-items: center; gap: 10px; }
+.issue-card-room { font-size: 16px; font-weight: 800; color: var(--red); flex: 1; }
+.issue-card-count { font-size: 12px; color: var(--red); background: #fff; border: 1px solid #f5c6c2; border-radius: 20px; padding: 2px 10px; font-weight: 600; }
+.issue-card-body { padding: 12px 16px; }
+.issue-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.issue-item:last-child { border-bottom: none; }
+.issue-item-icon { font-size: 16px; padding-top: 1px; }
+.issue-item-text { flex: 1; }
+.issue-item-spot { font-size: 14px; font-weight: 600; color: var(--text); }
+.issue-item-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.issue-item-note { font-size: 13px; color: var(--text2); margin-top: 4px; font-style: italic; }
+.issue-resolve-btn { background: var(--green-bg); color: var(--green); border: 1px solid #b7dfc7; border-radius: var(--radius-sm); padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.issue-resolve-btn:active { background: var(--green); color: #fff; }
+.issue-card-footer { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+.resolve-all-btn { background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.resolve-all-btn:active { opacity: .85; }
+.issue-badge { background: var(--red); color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; vertical-align: middle; }
+
+/* POPUP */
+.popup-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; align-items: flex-end; justify-content: center; }
+.popup-overlay.show { display: flex; }
+.popup-sheet { background: var(--surface); border-radius: 24px 24px 0 0; padding: 1.5rem 1.5rem 2.5rem; width: 100%; max-width: 430px; }
+.popup-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 1.25rem; }
+.popup-icon { font-size: 40px; text-align: center; margin-bottom: 10px; }
+.popup-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.popup-body { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.6; }
+.popup-btn-group { display: flex; flex-direction: column; gap: 10px; }
+.popup-btn { padding: 15px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; border: none; cursor: pointer; transition: opacity .15s; }
+.popup-btn:active { opacity: .8; }
+.popup-btn.confirm-delete { background: var(--green); color: #fff; }
+.popup-btn.confirm-issue { background: var(--red); color: #fff; }
+.popup-btn.cancel { background: var(--bg); color: var(--text2); border: 1px solid var(--border); }
+
+/* TOAST */
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1A1A18; color: #fff; padding: 10px 20px; border-radius: 24px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .3s; z-index: 300; white-space: nowrap; }
+.toast.show { opacity: 1; }
+
+/* VIDEO */
+.photo-card video { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #000; }
+.media-type-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; background: #1A1A18; color: #fff; margin-left: 6px; opacity: .7; }
+
+/* CONFIG PANEL */
+.config-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 400; align-items: flex-end; justify-content: center; }
+.config-overlay.show { display: flex; }
+.config-sheet { background: var(--surface); border-radius: 24px 24px 0 0; padding: 1.5rem 1.5rem 2.5rem; width: 100%; max-width: 430px; max-height: 85vh; overflow-y: auto; }
+.config-field { margin-bottom: 1rem; }
+.config-field label { font-size: 12px; font-weight: 700; color: var(--text3); display: block; margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+.config-field input, .config-field textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; color: var(--text); background: var(--bg); outline: none; font-family: monospace; }
+.config-field textarea { min-height: 80px; resize: vertical; }
+.config-field input:focus, .config-field textarea:focus { border-color: var(--teal); }
+.config-status { font-size: 12px; padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 6px; }
+.config-status.ok { background: var(--green-bg); color: var(--green); }
+.config-status.warn { background: var(--amber-bg); color: var(--amber); }
+.config-status.err { background: var(--red-bg); color: var(--red); }
+.config-save-btn { width: 100%; padding: 13px; background: var(--teal); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+
+/* LINE SHARE BUTTON */
+.line-share-btn { width: 100%; padding: 14px; background: #06C755; color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.line-share-btn:active { opacity: .85; }
+
+/* DRIVE STATUS */
+.drive-status-bar { background: var(--amber-bg); border: 1px solid var(--amber); border-radius: var(--radius-sm); padding: 8px 14px; font-size: 12px; color: var(--amber); font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; cursor: pointer; }
+.drive-status-bar.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+
+.empty-room { padding: 3rem 1.5rem; text-align: center; color: var(--text3); }
+.empty-room .e-icon { font-size: 40px; margin-bottom: 10px; }
+.empty-room .e-title { font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+.empty-room .e-sub { font-size: 13px; }
+input[type=file] { display: none; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen active">
+  <div style="text-align:center;margin-bottom:2rem">
+    <div class="login-logo">🏨</div>
+    <div class="login-title">ตรวจห้องพัก</div>
+    <div class="login-sub">ใส่ชื่อเพื่อเริ่มใช้งาน</div>
+  </div>
+  <div class="input-group">
+    <label>ชื่อของคุณ</label>
+    <input type="text" id="login-name" placeholder="เช่น อาม, แพม, แมน..." autocomplete="off" autocorrect="off">
+  </div>
+  <button class="btn-primary" onclick="handleLogin()">เข้าสู่ระบบ</button>
+  <div class="login-error" id="login-error"></div>
+</div>
+
+<!-- PIN -->
+<div class="pin-overlay" id="pin-overlay">
+  <div class="pin-sheet">
+    <div class="pin-title">ใส่ PIN</div>
+    <div class="pin-sub" id="pin-sub">ยืนยันตัวตนก่อนเข้าหน้าตรวจห้อง</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-pad">
+      <div class="pin-key" onclick="pinKey('1')">1</div><div class="pin-key" onclick="pinKey('2')">2</div><div class="pin-key" onclick="pinKey('3')">3</div>
+      <div class="pin-key" onclick="pinKey('4')">4</div><div class="pin-key" onclick="pinKey('5')">5</div><div class="pin-key" onclick="pinKey('6')">6</div>
+      <div class="pin-key" onclick="pinKey('7')">7</div><div class="pin-key" onclick="pinKey('8')">8</div><div class="pin-key" onclick="pinKey('9')">9</div>
+      <div class="pin-key" onclick="pinCancel()" style="font-size:13px;color:var(--text2)">ยกเลิก</div>
+      <div class="pin-key" onclick="pinKey('0')">0</div>
+      <div class="pin-key del" onclick="pinDel()">⌫</div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+  </div>
+</div>
+
+<!-- PHOTOGRAPHER HOME -->
+<div id="screen-photo" class="screen">
+  <div class="photo-hero">
+    <div class="photo-hero-greeting">สวัสดี 👋</div>
+    <div class="photo-hero-name" id="photo-name">-</div>
+  </div>
+  <div class="photo-body">
+    <div id="drive-status-photo" class="drive-status-bar" onclick="openConfig()">⚙️ ยังไม่ได้ตั้งค่า Google Drive — กดเพื่อตั้งค่า</div>
+    <div class="section-label">เลขห้องที่จะถ่าย</div>
+    <div class="room-input-card">
+      <div class="room-input-row">
+        <input type="text" id="room-number" placeholder="เช่น 101, 202..." inputmode="numeric" maxlength="4">
+      </div>
+    </div>
+
+    <div class="section-label">เพิ่มรูปห้อง</div>
+    <div class="action-grid">
+      <div class="action-card" onclick="triggerCamera('photo')">
+        <div class="action-icon">📷</div>
+        <div class="action-label">ถ่ายรูป</div>
+        <div class="action-sub">เปิดกล้องถ่ายเลย</div>
+      </div>
+      <div class="action-card" onclick="triggerUpload('photo')">
+        <div class="action-icon">🖼️</div>
+        <div class="action-label">อัปโหลด</div>
+        <div class="action-sub">เลือกจากอัลบั้ม</div>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview-section" id="preview-photo">
+      <div class="preview-header">
+        <span id="preview-photo-count">0 รูปที่เลือก</span>
+        <span class="preview-clear" onclick="clearPreview('photo')">ล้างทั้งหมด</span>
+      </div>
+      <div class="preview-grid" id="preview-grid-photo"></div>
+    </div>
+
+    <div class="upload-progress" id="upload-progress">
+      <div class="progress-label" id="progress-label">กำลังส่งรูป...</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <div class="progress-status" id="progress-status">รอสักครู่</div>
+    </div>
+
+    <button class="send-btn" id="send-btn-photo" onclick="sendPhotos('photo')" disabled>
+      📤 ส่งรูปไป Drive
+    </button>
+
+    <div style="margin-top:10px">
+      <button class="btn-primary" style="background:transparent;color:var(--text3);border:1px solid var(--border);font-size:14px;padding:12px;margin-top:0" onclick="logout()">ออกจากระบบ</button>
+    </div>
+  </div>
+  <input type="file" id="file-camera-photo" accept="image/*,video/*" capture="environment" onchange="handleFiles(this,'photo')">
+  <input type="file" id="file-upload-photo" accept="image/*,video/*" multiple onchange="handleFiles(this,'photo')">
+</div>
+
+<!-- INSPECTOR HOME -->
+<div id="screen-inspector" class="screen">
+  <div class="inspector-hero">
+    <div class="inspector-hero-left">
+      <div class="inspector-hero-greeting">สวัสดี 👋</div>
+      <div class="inspector-hero-name" id="inspector-name">-</div>
+      <div class="inspector-hero-role">ผู้ตรวจห้อง</div>
+    </div>
+    <button class="hero-logout-btn" onclick="logout()">ออก</button>
+  </div>
+  <div class="inspector-stats">
+    <div class="stat-card s-pending"><div class="stat-num" id="stat-pending">0</div><div class="stat-lbl">รอตรวจ</div></div>
+    <div class="stat-card s-pass"><div class="stat-num" id="stat-pass">0</div><div class="stat-lbl">ผ่านแล้ว</div></div>
+    <div class="stat-card s-issue"><div class="stat-num" id="stat-issue">0</div><div class="stat-lbl">มีปัญหา</div></div>
+  </div>
+  <div style="padding:0 1.25rem 10px"><div class="section-label">ห้องที่รอตรวจ</div></div>
+  <div class="room-list" id="inspector-room-list"></div>
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('inspect')"><span class="nav-icon">🔍</span>ตรวจห้อง</div>
+    <div class="nav-item" onclick="switchTab('issues')"><span class="nav-icon">⚠️</span>ห้องปัญหา</div>
+    <div class="nav-item" onclick="switchTab('camera')"><span class="nav-icon">📷</span>ถ่ายภาพ</div>
+    <div class="nav-item" onclick="switchTab('log')"><span class="nav-icon">📋</span>ประวัติ</div>
+  </div>
+</div>
+
+<!-- INSPECTOR CAMERA TAB -->
+<div id="screen-inspector-camera" class="screen">
+  <div class="inspector-hero">
+    <div class="inspector-hero-left">
+      <div class="inspector-hero-greeting">ถ่ายภาพห้อง</div>
+      <div class="inspector-hero-name" id="inspector-cam-name">-</div>
+    </div>
+    <button class="hero-logout-btn" onclick="logout()">ออก</button>
+  </div>
+  <div class="photo-body">
+    <div class="section-label">เลขห้องที่จะถ่าย</div>
+    <div class="room-input-card">
+      <div class="room-input-row">
+        <input type="text" id="inspector-room-number" placeholder="เช่น 101, 202..." inputmode="numeric" maxlength="4">
+      </div>
+    </div>
+    <div class="section-label">เพิ่มรูปห้อง</div>
+    <div class="action-grid">
+      <div class="action-card" onclick="triggerCamera('inspector')">
+        <div class="action-icon">📷</div><div class="action-label">ถ่ายรูป</div><div class="action-sub">เปิดกล้องถ่ายเลย</div>
+      </div>
+      <div class="action-card" onclick="triggerUpload('inspector')">
+        <div class="action-icon">🖼️</div><div class="action-label">อัปโหลด</div><div class="action-sub">เลือกจากอัลบั้ม</div>
+      </div>
+    </div>
+    <div class="preview-section" id="preview-inspector">
+      <div class="preview-header">
+        <span id="preview-inspector-count">0 รูปที่เลือก</span>
+        <span class="preview-clear" onclick="clearPreview('inspector')">ล้างทั้งหมด</span>
+      </div>
+      <div class="preview-grid" id="preview-grid-inspector"></div>
+    </div>
+    <div class="upload-progress" id="upload-progress-inspector">
+      <div class="progress-label" id="progress-label-inspector">กำลังส่งรูป...</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill-inspector"></div></div>
+      <div class="progress-status" id="progress-status-inspector">รอสักครู่</div>
+    </div>
+    <button class="send-btn" id="send-btn-inspector" onclick="sendPhotos('inspector')" disabled>
+      📤 ส่งรูปไป Drive
+    </button>
+  </div>
+  <input type="file" id="file-camera-inspector" accept="image/*,video/*" capture="environment" onchange="handleFiles(this,'inspector')">
+  <input type="file" id="file-upload-inspector" accept="image/*,video/*" multiple onchange="handleFiles(this,'inspector')">
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="switchTab('inspect')"><span class="nav-icon">🔍</span>ตรวจห้อง</div>
+    <div class="nav-item" onclick="switchTab('issues')"><span class="nav-icon">⚠️</span>ห้องปัญหา</div>
+    <div class="nav-item active" onclick="switchTab('camera')"><span class="nav-icon">📷</span>ถ่ายภาพ</div>
+    <div class="nav-item" onclick="switchTab('log')"><span class="nav-icon">📋</span>ประวัติ</div>
+  </div>
+</div>
+
+<!-- LOG SCREEN -->
+<div id="screen-log" class="screen">
+  <div class="inspector-hero">
+    <div class="inspector-hero-left">
+      <div class="inspector-hero-greeting">ประวัติการดำเนินการ</div>
+      <div class="inspector-hero-name">Activity Log</div>
+    </div>
+    <button class="hero-logout-btn" onclick="logout()">ออก</button>
+  </div>
+  <div class="log-list" id="log-list"></div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="switchTab('inspect')"><span class="nav-icon">🔍</span>ตรวจห้อง</div>
+    <div class="nav-item" onclick="switchTab('issues')"><span class="nav-icon">⚠️</span>ห้องปัญหา</div>
+    <div class="nav-item" onclick="switchTab('camera')"><span class="nav-icon">📷</span>ถ่ายภาพ</div>
+    <div class="nav-item active" onclick="switchTab('log')"><span class="nav-icon">📋</span>ประวัติ</div>
+  </div>
+</div>
+
+<!-- ISSUE ROOMS SCREEN -->
+<div id="screen-issues" class="screen">
+  <div class="issue-hero">
+    <div class="issue-hero-left">
+      <div class="issue-hero-greeting">รายการห้องที่มีปัญหา</div>
+      <div class="issue-hero-name">ห้องปัญหา</div>
+    </div>
+    <button class="hero-logout-btn" onclick="logout()">ออก</button>
+  </div>
+  <div class="issue-list" id="issue-list"></div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="switchTab('inspect')"><span class="nav-icon">🔍</span>ตรวจห้อง</div>
+    <div class="nav-item active" onclick="switchTab('issues')"><span class="nav-icon">⚠️</span>ห้องปัญหา</div>
+    <div class="nav-item" onclick="switchTab('camera')"><span class="nav-icon">📷</span>ถ่ายภาพ</div>
+    <div class="nav-item" onclick="switchTab('log')"><span class="nav-icon">📋</span>ประวัติ</div>
+  </div>
+</div>
+
+<!-- POPUP RESOLVE -->
+<div class="popup-overlay" id="popup-resolve">
+  <div class="popup-sheet">
+    <div class="popup-handle"></div>
+    <div class="popup-icon">🔧</div>
+    <div class="popup-title" id="resolve-popup-title">แก้ไขปัญหาแล้ว?</div>
+    <div class="popup-body" id="resolve-popup-body">ยืนยันว่าแก้ไขปัญหานี้เรียบร้อยแล้ว จะลบออกจากรายการห้องปัญหา</div>
+    <div class="popup-btn-group">
+      <button class="popup-btn confirm-delete" onclick="confirmResolve()">ยืนยัน — แก้ไขแล้ว ลบออก</button>
+      <button class="popup-btn cancel" onclick="closePopup('popup-resolve')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- POPUP RESOLVE ALL -->
+<div class="popup-overlay" id="popup-resolve-all">
+  <div class="popup-sheet">
+    <div class="popup-handle"></div>
+    <div class="popup-icon">✅</div>
+    <div class="popup-title" id="resolve-all-title">แก้ไขทุกปัญหาในห้องนี้?</div>
+    <div class="popup-body">ยืนยันว่าแก้ไขปัญหาทุกจุดในห้องนี้แล้ว ห้องนี้จะถูกลบออกจากรายการปัญหาทั้งหมด</div>
+    <div class="popup-btn-group">
+      <button class="popup-btn confirm-delete" onclick="confirmResolveAll()">ยืนยัน — ห้องนี้ผ่านแล้วทั้งหมด</button>
+      <button class="popup-btn cancel" onclick="closePopup('popup-resolve-all')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW SCREEN -->
+<div id="screen-review" class="screen">
+  <div class="app-header">
+    <div class="header-back" onclick="goBack()">←</div>
+    <div class="header-title" id="review-title">ตรวจห้อง</div>
+    <div class="header-badge inspector">ผู้ตรวจ</div>
+  </div>
+  <div class="review-room-label" id="review-room-label">ห้อง —</div>
+  <div class="review-counter" id="review-counter"></div>
+  <div class="card-stack" id="card-stack"></div>
+  <div class="swipe-actions" id="swipe-actions" style="display:none">
+    <button class="swipe-btn fail" onclick="showFailPopup()">✕ ไม่ผ่าน</button>
+    <button class="swipe-btn pass" onclick="showPassPopup()">✓ ผ่าน</button>
+  </div>
+</div>
+
+<!-- POPUP PASS -->
+<div class="popup-overlay" id="popup-pass">
+  <div class="popup-sheet">
+    <div class="popup-handle"></div>
+    <div class="popup-icon">✅</div>
+    <div class="popup-title">ห้องผ่านการตรวจ</div>
+    <div class="popup-body">รูปนี้จะถูกลบออกจาก Drive เนื่องจากห้องผ่านแล้ว ไม่จำเป็นต้องเก็บไว้</div>
+    <div class="popup-btn-group">
+      <button class="popup-btn confirm-delete" onclick="confirmPass()">ยืนยัน — ลบรูปและไปรูปถัดไป</button>
+      <button class="popup-btn cancel" onclick="closePopup('popup-pass')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- POPUP FAIL -->
+<div class="popup-overlay" id="popup-fail">
+  <div class="popup-sheet">
+    <div class="popup-handle"></div>
+    <div class="popup-icon">⚠️</div>
+    <div class="popup-title">พบปัญหาในห้อง</div>
+    <div class="popup-body" id="fail-popup-body">รูปนี้จะถูกบันทึกไว้ในอัลบั้ม "ห้องมีปัญหา" และบันทึกลง Log</div>
+    <div class="popup-btn-group">
+      <button class="popup-btn confirm-issue" onclick="confirmFail()">ยืนยัน — บันทึกปัญหา</button>
+      <button class="line-share-btn" id="line-share-btn" onclick="shareToLine()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+        แชร์ไป LINE
+      </button>
+      <button class="popup-btn cancel" onclick="closePopup('popup-fail')">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG OVERLAY -->
+<div class="config-overlay" id="config-overlay">
+  <div class="config-sheet">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+      <div style="font-size:18px;font-weight:700">ตั้งค่าการเชื่อมต่อ</div>
+      <div style="font-size:22px;cursor:pointer;color:var(--text3)" onclick="closeConfig()">✕</div>
+    </div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:12px;padding:10px 12px;background:var(--blue-bg);border-radius:var(--radius-sm)">
+      📁 Google Drive — Service Account
+    </div>
+    <div class="config-field">
+      <label>Folder ID (โฟลเดอร์ใน Drive ที่จะเก็บรูป)</label>
+      <input type="text" id="cfg-folder-id" placeholder="เช่น 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs">
+    </div>
+    <div class="config-field">
+      <label>Service Account Email</label>
+      <input type="text" id="cfg-sa-email" placeholder="my-service@project.iam.gserviceaccount.com">
+    </div>
+    <div class="config-field">
+      <label>Private Key (จาก JSON key file — ทั้ง block)</label>
+      <textarea id="cfg-sa-key" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
+    </div>
+    <div id="drive-cfg-status" class="config-status warn">⚠️ ยังไม่ได้ตั้งค่า</div>
+
+    <div style="font-size:13px;font-weight:700;color:var(--text2);margin:1.25rem 0 12px;padding:10px 12px;background:var(--green-bg);border-radius:var(--radius-sm)">
+      💬 LINE — Group ID สำหรับแจ้งปัญหา
+    </div>
+    <div class="config-field">
+      <label>LINE Group ID (copy จากแอป LINE)</label>
+      <input type="text" id="cfg-line-group" placeholder="Cc1234567890abcdef...">
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-top:-6px;margin-bottom:10px">วิธีดู Group ID: เปิดกลุ่ม LINE → Info → Copy Invite Link → ID อยู่ใน URL</div>
+
+    <button class="config-save-btn" onclick="saveConfig()">💾 บันทึกการตั้งค่า</button>
+    <button class="popup-btn cancel" style="margin-top:10px;width:100%;display:block" onclick="closeConfig()">ปิด</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const INSPECTORS = ['อาม','แพม','แมน','ms'];
+const INSPECTOR_PIN = '1234';
+
+// ===== CONFIG (บันทึกใน localStorage) =====
+let cfg = {
+  folderId:   localStorage.getItem('cfg_folder_id')   || '',
+  saEmail:    localStorage.getItem('cfg_sa_email')     || '',
+  saKey:      localStorage.getItem('cfg_sa_key')       || '',
+  lineGroup:  localStorage.getItem('cfg_line_group')   || '',
+};
+function driveReady() { return cfg.folderId && cfg.saEmail && cfg.saKey; }
+
+function openConfig() {
+  document.getElementById('cfg-folder-id').value  = cfg.folderId;
+  document.getElementById('cfg-sa-email').value    = cfg.saEmail;
+  document.getElementById('cfg-sa-key').value      = cfg.saKey;
+  document.getElementById('cfg-line-group').value  = cfg.lineGroup;
+  updateDriveCfgStatus();
+  document.getElementById('config-overlay').classList.add('show');
+}
+function closeConfig() { document.getElementById('config-overlay').classList.remove('show'); }
+function saveConfig() {
+  cfg.folderId  = document.getElementById('cfg-folder-id').value.trim();
+  cfg.saEmail   = document.getElementById('cfg-sa-email').value.trim();
+  cfg.saKey     = document.getElementById('cfg-sa-key').value.trim();
+  cfg.lineGroup = document.getElementById('cfg-line-group').value.trim();
+  localStorage.setItem('cfg_folder_id',  cfg.folderId);
+  localStorage.setItem('cfg_sa_email',   cfg.saEmail);
+  localStorage.setItem('cfg_sa_key',     cfg.saKey);
+  localStorage.setItem('cfg_line_group', cfg.lineGroup);
+  updateDriveCfgStatus();
+  updateDriveStatusBars();
+  showToast('✅ บันทึกการตั้งค่าแล้ว');
+  setTimeout(closeConfig, 800);
+}
+function updateDriveCfgStatus() {
+  const el = document.getElementById('drive-cfg-status');
+  if (driveReady()) { el.className='config-status ok'; el.textContent='✅ Google Drive พร้อมใช้งาน'; }
+  else { el.className='config-status warn'; el.textContent='⚠️ ยังไม่ครบ — กรุณากรอกข้อมูลให้ครบ'; }
+}
+function updateDriveStatusBars() {
+  const bars = document.querySelectorAll('.drive-status-bar');
+  bars.forEach(b => {
+    if (driveReady()) { b.className='drive-status-bar ok'; b.textContent='✅ เชื่อมต่อ Google Drive แล้ว'; }
+    else { b.className='drive-status-bar'; b.textContent='⚙️ ยังไม่ได้ตั้งค่า Google Drive — กดเพื่อตั้งค่า'; }
+  });
+}
+
+// ===== GOOGLE DRIVE UPLOAD (Service Account via JWT) =====
+// หมายเหตุ: การใช้ Private Key ตรงใน browser มีความเสี่ยงด้าน security
+// ในระบบ production ควรทำผ่าน backend server แทน
+async function getAccessToken() {
+  if (!driveReady()) throw new Error('ยังไม่ได้ตั้งค่า Google Drive');
+  // JWT สำหรับ Service Account
+  const now = Math.floor(Date.now()/1000);
+  const header = btoa(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const payload = btoa(JSON.stringify({
+    iss: cfg.saEmail,
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    aud: 'https://oauth2.googleapis.com/token',
+    exp: now + 3600, iat: now
+  }));
+  // sign ด้วย private key — ต้องใช้ Web Crypto API
+  const pemBody = cfg.saKey.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\n/g,'');
+  const binaryDer = Uint8Array.from(atob(pemBody), c => c.charCodeAt(0));
+  const privateKey = await crypto.subtle.importKey(
+    'pkcs8', binaryDer,
+    { name:'RSASSA-PKCS1-v1_5', hash:'SHA-256' },
+    false, ['sign']
+  );
+  const sigInput = `${header}.${payload}`;
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey,
+    new TextEncoder().encode(sigInput));
+  const jwt = `${sigInput}.${btoa(String.fromCharCode(...new Uint8Array(sig)))}`;
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`
+  });
+  const data = await res.json();
+  if (!data.access_token) throw new Error('ได้รับ token ไม่สำเร็จ: ' + JSON.stringify(data));
+  return data.access_token;
+}
+
+async function uploadFileToDrive(file, roomNum, token) {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0,10);
+  const timeStr = now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const ext = file.name.split('.').pop() || (file.type.startsWith('video') ? 'mp4' : 'jpg');
+  const filename = `ห้อง${roomNum}_${dateStr}_${timeStr.replace(/:/g,'-')}.${ext}`;
+
+  // สร้าง subfolder สำหรับห้องนั้น (ถ้ายังไม่มี)
+  const folderRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=name%3D'ห้อง${roomNum}'%20and%20'${cfg.folderId}'%20in%20parents%20and%20mimeType%3D'application%2Fvnd.google-apps.folder'%20and%20trashed%3Dfalse`,
+    { headers:{ Authorization:`Bearer ${token}` } }
+  );
+  const folderData = await folderRes.json();
+  let subFolderId;
+  if (folderData.files && folderData.files.length > 0) {
+    subFolderId = folderData.files[0].id;
+  } else {
+    const newFolder = await fetch('https://www.googleapis.com/drive/v3/files', {
+      method:'POST',
+      headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ name:`ห้อง${roomNum}`, mimeType:'application/vnd.google-apps.folder', parents:[cfg.folderId] })
+    });
+    const nf = await newFolder.json();
+    subFolderId = nf.id;
+  }
+
+  // อัปโหลดไฟล์จริง
+  const meta = JSON.stringify({ name: filename, parents: [subFolderId] });
+  const form = new FormData();
+  form.append('metadata', new Blob([meta], {type:'application/json'}));
+  form.append('file', file);
+
+  const uploadRes = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink',
+    { method:'POST', headers:{ Authorization:`Bearer ${token}` }, body: form }
+  );
+  return await uploadRes.json();
+}
+
+async function deleteFileFromDrive(fileId) {
+  if (!driveReady()) return;
+  try {
+    const token = await getAccessToken();
+    await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      method:'DELETE', headers:{ Authorization:`Bearer ${token}` }
+    });
+  } catch(e) { console.warn('ลบไฟล์จาก Drive ไม่สำเร็จ:', e); }
+}
+
+// ===== LINE SHARE =====
+function shareToLine() {
+  if (!currentRoom) return;
+  const photo = roomPhotos[currentRoom]?.[currentPhotoIndex];
+  const spot = photo?.spot || 'ไม่ระบุ';
+  const timeStr = new Date().toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+  const msg = `⚠️ แจ้งปัญหาห้อง ${currentRoom}\n📍 จุด: ${spot}\n👤 ตรวจโดย: ${currentUser}\n🕐 เวลา: ${timeStr}\n\nกรุณาตรวจสอบและแก้ไข`;
+  const encoded = encodeURIComponent(msg);
+  // เปิด LINE แอปพร้อมข้อความ — ถ้ามี Group ID จะส่งตรงได้
+  if (cfg.lineGroup) {
+    window.open(`https://line.me/R/oaMessage/${cfg.lineGroup}/?${encoded}`, '_blank');
+  } else {
+    window.open(`https://line.me/R/msg/text/?${encoded}`, '_blank');
+  }
+}
+
+function updateFailPopupBody() {
+  const photo = roomPhotos[currentRoom]?.[currentPhotoIndex];
+  const spot = photo?.spot || '';
+  document.getElementById('fail-popup-body').textContent =
+    `บันทึกปัญหา "${spot}" ห้อง ${currentRoom} ลงในระบบและลบรูปออกจาก Drive${driveReady()?'':' (ยังไม่ได้เชื่อม Drive)'}`;
+}
+
+let currentUser = null;
+let isInspector = false;
+let currentRoom = null;
+let currentPhotoIndex = 0;
+let pendingLoginName = null;
+let pinBuffer = '';
+
+// selected files per context
+let selectedFiles = { photo: [], inspector: [] };
+
+// activity log
+let activityLog = [
+  { type:'upload', user:'สมชาย', room:'101', count:3, ts: new Date(Date.now()-3600000*2) },
+  { type:'pass',   user:'อาม',   room:'101', spot:'เตียง', ts: new Date(Date.now()-3600000*1.5) },
+  { type:'issue',  user:'แพม',   room:'102', spot:'ห้องน้ำ', ts: new Date(Date.now()-3600000) },
+  { type:'upload', user:'มานะ',  room:'202', count:2, ts: new Date(Date.now()-1800000) },
+];
+
+// mock room data
+let roomPhotos = {
+  '101': [
+    {id:'p1',spot:'เตียง',time:'08:30',url:null},
+    {id:'p2',spot:'ห้องน้ำ',time:'08:32',url:null},
+    {id:'p3',spot:'ทีวี',time:'08:34',url:null},
+  ],
+  '102': [
+    {id:'p4',spot:'เตียง',time:'09:10',url:null},
+    {id:'p5',spot:'แอร์',time:'09:12',url:null},
+  ],
+  '202': [
+    {id:'p6',spot:'พื้น',time:'10:05',url:null},
+  ],
+};
+let roomStatus = {'101':'pending','102':'pending','202':'pending'};
+
+// issue rooms list: { room, issues: [{id, spot, reportedBy, ts, note}] }
+let issueRooms = {
+  '102': {
+    issues: [
+      { id:'i1', spot:'ห้องน้ำ', reportedBy:'แพม', ts: new Date(Date.now()-3600000), note:'คราบสกปรกบนกระจก' },
+      { id:'i2', spot:'แอร์', reportedBy:'แพม', ts: new Date(Date.now()-3500000), note:'รีโมทหาย' },
+    ]
+  },
+  '305': {
+    issues: [
+      { id:'i3', spot:'ไฟห้องนอน', reportedBy:'อาม', ts: new Date(Date.now()-7200000), note:'หลอดไฟขาด 2 ดวง' },
+    ]
+  },
+};
+
+let pendingResolveRoom = null;
+let pendingResolveIssueId = null;
+
+// ===== LOGIN =====
+function handleLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  if (!name) { document.getElementById('login-error').textContent = 'กรุณาใส่ชื่อก่อน'; return; }
+  document.getElementById('login-error').textContent = '';
+  const isInsp = INSPECTORS.some(n => n.toLowerCase() === name.toLowerCase());
+  if (isInsp) {
+    pendingLoginName = name;
+    pinBuffer = '';
+    updatePinDots();
+    document.getElementById('pin-sub').textContent = `ยืนยันตัวตน: ${name}`;
+    document.getElementById('pin-error').textContent = '';
+    document.getElementById('pin-overlay').classList.add('show');
+  } else {
+    currentUser = name;
+    isInspector = false;
+    document.getElementById('photo-name').textContent = name;
+    updateDriveStatusBars();
+    showScreen('screen-photo');
+  }
+}
+
+// ===== PIN =====
+function pinKey(k) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += k; updatePinDots();
+  if (pinBuffer.length === 4) setTimeout(checkPin, 100);
+}
+function pinDel() { pinBuffer = pinBuffer.slice(0,-1); updatePinDots(); }
+function pinCancel() { pinBuffer = ''; document.getElementById('pin-overlay').classList.remove('show'); }
+function updatePinDots() {
+  for (let i=0;i<4;i++) document.getElementById('d'+i).classList.toggle('filled', i < pinBuffer.length);
+}
+function checkPin() {
+  if (pinBuffer === INSPECTOR_PIN) {
+    document.getElementById('pin-overlay').classList.remove('show');
+    currentUser = pendingLoginName;
+    isInspector = true;
+    document.getElementById('inspector-name').textContent = pendingLoginName;
+    document.getElementById('inspector-cam-name').textContent = pendingLoginName;
+    updateDriveStatusBars();
+    updateInspectorStats();
+    renderRoomList();
+    showScreen('screen-inspector');
+  } else {
+    document.getElementById('pin-error').textContent = 'PIN ไม่ถูกต้อง กรุณาลองใหม่';
+    pinBuffer = ''; updatePinDots();
+  }
+}
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function logout() {
+  currentUser = null; isInspector = false;
+  document.getElementById('login-name').value = '';
+  showScreen('screen-login');
+}
+function goBack() {
+  updateInspectorStats(); renderRoomList();
+  showScreen('screen-inspector');
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  if (tab === 'inspect') { updateInspectorStats(); renderRoomList(); showScreen('screen-inspector'); }
+  else if (tab === 'camera') { showScreen('screen-inspector-camera'); }
+  else if (tab === 'issues') { renderIssueRooms(); showScreen('screen-issues'); }
+  else if (tab === 'log') { renderLog(); showScreen('screen-log'); }
+}
+
+// ===== INSPECTOR =====
+function updateInspectorStats() {
+  const rooms = Object.keys(roomPhotos);
+  const pending = rooms.filter(r => roomPhotos[r].length > 0 && roomStatus[r]==='pending').length;
+  const pass = Object.values(roomStatus).filter(s=>s==='pass').length;
+  const issue = Object.values(roomStatus).filter(s=>s==='issue').length;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-pass').textContent = pass;
+  document.getElementById('stat-issue').textContent = issue;
+}
+function renderRoomList() {
+  const list = document.getElementById('inspector-room-list');
+  const rooms = Object.keys(roomPhotos).filter(r => roomPhotos[r].length > 0);
+  if (!rooms.length) {
+    list.innerHTML = '<div class="empty-room"><div class="e-icon">📭</div><div class="e-title">ยังไม่มีรูปรอตรวจ</div><div class="e-sub">รอช่างถ่ายรูปส่งมาก่อน</div></div>';
+    return;
+  }
+  list.innerHTML = rooms.map(r => {
+    const count = roomPhotos[r].length;
+    const st = roomStatus[r] || 'pending';
+    return `<div class="room-row" onclick="openRoom('${r}')">
+      <div class="room-dot ${st}"></div>
+      <div class="room-row-num">ห้อง ${r}</div>
+      <div class="room-row-count">${count} รูปรอตรวจ</div>
+      <div class="room-row-arrow">›</div>
+    </div>`;
+  }).join('');
+}
+function openRoom(roomNum) {
+  currentRoom = roomNum; currentPhotoIndex = 0;
+  document.getElementById('review-title').textContent = `ห้อง ${roomNum}`;
+  document.getElementById('review-room-label').textContent = `ห้อง ${roomNum}`;
+  showScreen('screen-review');
+  renderCurrentPhoto();
+}
+function renderCurrentPhoto() {
+  const photos = roomPhotos[currentRoom] || [];
+  const total = photos.length;
+  const stack = document.getElementById('card-stack');
+  const actions = document.getElementById('swipe-actions');
+  document.getElementById('review-counter').textContent = total > 0 ? `ไฟล์ที่ ${currentPhotoIndex+1} จาก ${total}` : '';
+  if (total === 0 || currentPhotoIndex >= total) {
+    actions.style.display = 'none';
+    stack.innerHTML = `<div class="photo-card"><div class="photo-card-placeholder">
+      <div class="ph-icon">✅</div><div class="ph-label">ตรวจครบแล้ว!</div>
+      <div class="ph-sub">ห้อง ${currentRoom} ตรวจเสร็จทุกไฟล์แล้ว</div>
+    </div></div>`;
+    return;
+  }
+  const photo = photos[currentPhotoIndex];
+  actions.style.display = 'flex';
+  const mediaHtml = photo.url
+    ? (photo.isVideo
+        ? `<video src="${photo.url}" controls playsinline style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000"></video>`
+        : `<img src="${photo.url}" alt="รูปห้อง">`)
+    : `<div class="photo-card-placeholder"><div class="ph-icon">${photo.isVideo?'🎥':'🖼️'}</div><div class="ph-label">${photo.spot}</div><div class="ph-sub">${photo.time} น.</div></div>`;
+  const typeBadge = photo.isVideo ? '<span class="media-type-badge">VDO</span>' : '';
+  stack.innerHTML = `<div class="photo-card">
+    ${mediaHtml}
+    <div class="photo-info">
+      <span class="photo-spot">${photo.spot}</span>${typeBadge}
+      <span class="photo-time">${photo.time} น.</span>
+    </div>
+  </div>`;
+}
+
+// ===== PASS / FAIL =====
+function showPassPopup() { document.getElementById('popup-pass').classList.add('show'); }
+function showFailPopup() { updateFailPopupBody(); document.getElementById('popup-fail').classList.add('show'); }
+function closePopup(id) { document.getElementById(id).classList.remove('show'); }
+function confirmPass() {
+  closePopup('popup-pass');
+  const photo = roomPhotos[currentRoom][currentPhotoIndex];
+  addLog({ type:'pass', user:currentUser, room:currentRoom, spot:photo.spot, ts:new Date() });
+  if (photo.driveId) deleteFileFromDrive(photo.driveId);
+  roomPhotos[currentRoom].splice(currentPhotoIndex, 1);
+  if (roomPhotos[currentRoom].length === 0) roomStatus[currentRoom] = 'pass';
+  showToast('✅ ผ่าน — ลบรูปออกจาก Drive แล้ว');
+  renderCurrentPhoto();
+}
+function confirmFail() {
+  closePopup('popup-fail');
+  const photo = roomPhotos[currentRoom][currentPhotoIndex];
+  const issueEntry = { id:'i'+Date.now(), spot:photo.spot, reportedBy:currentUser, ts:new Date(), note:'' };
+  if (!issueRooms[currentRoom]) issueRooms[currentRoom] = { issues:[] };
+  issueRooms[currentRoom].issues.push(issueEntry);
+  addLog({ type:'issue', user:currentUser, room:currentRoom, spot:photo.spot, ts:new Date() });
+  roomPhotos[currentRoom].splice(currentPhotoIndex, 1);
+  roomStatus[currentRoom] = 'issue';
+  showToast('⚠️ บันทึกปัญหาแล้ว — เพิ่มในรายการห้องปัญหา');
+  renderCurrentPhoto();
+}
+
+// ===== PREVIEW & UPLOAD =====
+function triggerCamera(ctx) { if (!checkRoom(ctx)) return; document.getElementById(`file-camera-${ctx}`).click(); }
+function triggerUpload(ctx) { if (!checkRoom(ctx)) return; document.getElementById(`file-upload-${ctx}`).click(); }
+function checkRoom(ctx) {
+  const roomEl = ctx==='photo' ? 'room-number' : 'inspector-room-number';
+  if (!document.getElementById(roomEl).value.trim()) { showToast('⚠️ กรุณาใส่เลขห้องก่อน'); return false; }
+  return true;
+}
+
+function handleFiles(input, ctx) {
+  const files = Array.from(input.files);
+  if (!files.length) return;
+  files.forEach(f => {
+    const url = URL.createObjectURL(f);
+    selectedFiles[ctx].push({ file: f, url, isVideo: f.type.startsWith('video') });
+  });
+  renderPreview(ctx);
+  input.value = '';
+}
+
+function renderPreview(ctx) {
+  const files = selectedFiles[ctx];
+  const section = document.getElementById(`preview-${ctx}`);
+  const grid = document.getElementById(`preview-grid-${ctx}`);
+  const countEl = document.getElementById(`preview-${ctx}-count`);
+  const sendBtn = document.getElementById(`send-btn-${ctx}`);
+
+  if (!files.length) { section.classList.remove('show'); sendBtn.disabled = true; return; }
+  section.classList.add('show');
+  countEl.textContent = `${files.length} รูปที่เลือก`;
+  sendBtn.disabled = false;
+
+  grid.innerHTML = files.map((f,i) => {
+    const isVid = f.file.type.startsWith('video');
+    const thumb = isVid
+      ? `<div style="width:100%;aspect-ratio:1;background:#111;display:flex;align-items:center;justify-content:center;font-size:28px">🎥</div>`
+      : `<img src="${f.url}" alt="รูปที่ ${i+1}">`;
+    return `<div class="preview-thumb">${thumb}<button class="remove-btn" onclick="removeFile(${i},'${ctx}')">✕</button></div>`;
+  }).join('') + `<div class="preview-add-more" onclick="triggerUpload('${ctx}')">
+    <span class="add-icon">＋</span><span>เพิ่ม</span>
+  </div>`;
+}
+
+function removeFile(idx, ctx) {
+  selectedFiles[ctx].splice(idx, 1);
+  renderPreview(ctx);
+}
+function clearPreview(ctx) {
+  selectedFiles[ctx] = [];
+  renderPreview(ctx);
+}
+
+async function sendPhotos(ctx) {
+  const files = selectedFiles[ctx];
+  if (!files.length) return;
+  const roomEl = ctx==='photo' ? 'room-number' : 'inspector-room-number';
+  const room = document.getElementById(roomEl).value.trim();
+  const progId = ctx==='photo' ? 'upload-progress' : 'upload-progress-inspector';
+  const fillId = ctx==='photo' ? 'progress-fill' : 'progress-fill-inspector';
+  const labelId = ctx==='photo' ? 'progress-label' : 'progress-label-inspector';
+  const statusId = ctx==='photo' ? 'progress-status' : 'progress-status-inspector';
+  const sendBtn = document.getElementById(`send-btn-${ctx}`);
+
+  sendBtn.disabled = true;
+  const prog = document.getElementById(progId);
+  prog.classList.add('show');
+  document.getElementById(fillId).style.width = '0%';
+
+  if (!driveReady()) {
+    // ไม่มี Drive config — ใช้ local preview เหมือนเดิม
+    document.getElementById(labelId).textContent = `บันทึก ${files.length} ไฟล์ (local) — ห้อง ${room}`;
+    document.getElementById(statusId).textContent = 'ยังไม่ได้ตั้งค่า Drive — บันทึกชั่วคราว';
+    await fakeProgress(fillId);
+    finalizeUpload(ctx, room, files, []);
+  } else {
+    document.getElementById(labelId).textContent = `กำลังอัปโหลดไป Google Drive — ห้อง ${room}`;
+    document.getElementById(statusId).textContent = 'กำลังรับ Access Token...';
+    try {
+      const token = await getAccessToken();
+      const uploadedIds = [];
+      for (let i=0; i<files.length; i++) {
+        const pct = Math.round(((i)/files.length)*80);
+        document.getElementById(fillId).style.width = pct+'%';
+        document.getElementById(statusId).textContent = `อัปโหลดไฟล์ ${i+1}/${files.length}...`;
+        const result = await uploadFileToDrive(files[i].file, room, token);
+        uploadedIds.push(result.id);
+      }
+      document.getElementById(fillId).style.width = '100%';
+      document.getElementById(statusId).textContent = 'เสร็จแล้ว!';
+      finalizeUpload(ctx, room, files, uploadedIds);
+    } catch(err) {
+      document.getElementById(statusId).textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+      document.getElementById(fillId).style.width = '0%';
+      showToast('❌ อัปโหลดไม่สำเร็จ: ' + err.message);
+      sendBtn.disabled = false;
+      return;
+    }
+  }
+
+  setTimeout(() => {
+    prog.classList.remove('show');
+    selectedFiles[ctx] = [];
+    renderPreview(ctx);
+    sendBtn.disabled = false;
+    showToast(`✅ ส่งรูปห้อง ${room} เรียบร้อย — ${files.length} ไฟล์`);
+  }, 600);
+}
+
+function finalizeUpload(ctx, room, files, driveIds) {
+  if (!roomPhotos[room]) roomPhotos[room] = [];
+  if (!roomStatus[room]) roomStatus[room] = 'pending';
+  files.forEach((f,i) => {
+    const isVideo = f.file.type.startsWith('video');
+    roomPhotos[room].push({
+      id: 'u'+Date.now()+i,
+      spot: isVideo ? 'วิดีโอ' : 'รูปใหม่',
+      time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}),
+      url: f.url,
+      isVideo,
+      driveId: driveIds[i] || null,
+    });
+  });
+  addLog({ type:'upload', user:currentUser, room, count:files.length, ts:new Date() });
+}
+
+function fakeProgress(fillId) {
+  return new Promise(res => {
+    let p = 0;
+    const iv = setInterval(() => {
+      p += Math.random()*25; if(p>=100){p=100;clearInterval(iv);res();}
+      document.getElementById(fillId).style.width = p+'%';
+    }, 200);
+  });
+}
+
+// ===== ISSUE ROOMS =====
+function renderIssueRooms() {
+  const list = document.getElementById('issue-list');
+  const rooms = Object.keys(issueRooms).filter(r => issueRooms[r].issues.length > 0);
+  if (!rooms.length) {
+    list.innerHTML = `<div class="empty-room" style="padding:3rem 1.5rem;text-align:center">
+      <div class="e-icon">🎉</div>
+      <div class="e-title" style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">ไม่มีห้องปัญหา</div>
+      <div class="e-sub" style="font-size:13px;color:var(--text3)">ทุกห้องเรียบร้อยดี</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = rooms.map(room => {
+    const data = issueRooms[room];
+    const issueItems = data.issues.map(issue => {
+      const timeStr = issue.ts.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+      const dateStr = issue.ts.toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+      return `<div class="issue-item">
+        <div class="issue-item-icon">⚠️</div>
+        <div class="issue-item-text">
+          <div class="issue-item-spot">${issue.spot}</div>
+          <div class="issue-item-meta">แจ้งโดย ${issue.reportedBy} · ${dateStr} ${timeStr} น.</div>
+          ${issue.note ? `<div class="issue-item-note">"${issue.note}"</div>` : ''}
+        </div>
+        <button class="issue-resolve-btn" onclick="showResolvePopup('${room}','${issue.id}','${issue.spot}')">แก้แล้ว</button>
+      </div>`;
+    }).join('');
+    return `<div class="issue-card">
+      <div class="issue-card-header">
+        <div class="issue-card-room">ห้อง ${room}</div>
+        <div class="issue-card-count">${data.issues.length} ปัญหา</div>
+      </div>
+      <div class="issue-card-body">${issueItems}</div>
+      <div class="issue-card-footer">
+        <button class="resolve-all-btn" onclick="showResolveAllPopup('${room}')">✓ แก้ไขทั้งหมดแล้ว</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showResolvePopup(room, issueId, spot) {
+  pendingResolveRoom = room;
+  pendingResolveIssueId = issueId;
+  document.getElementById('resolve-popup-title').textContent = `แก้ไข "${spot}" แล้ว?`;
+  document.getElementById('resolve-popup-body').textContent = `ยืนยันว่าแก้ไขปัญหา "${spot}" ในห้อง ${room} เรียบร้อยแล้ว จะลบรายการนี้ออก`;
+  document.getElementById('popup-resolve').classList.add('show');
+}
+function confirmResolve() {
+  closePopup('popup-resolve');
+  if (!pendingResolveRoom) return;
+  const room = pendingResolveRoom;
+  const id = pendingResolveIssueId;
+  const issue = issueRooms[room]?.issues.find(i => i.id === id);
+  if (issue) {
+    addLog({ type:'resolve', user:currentUser, room, spot:issue.spot, ts:new Date() });
+    issueRooms[room].issues = issueRooms[room].issues.filter(i => i.id !== id);
+    if (issueRooms[room].issues.length === 0) {
+      delete issueRooms[room];
+      if (roomStatus[room] === 'issue') roomStatus[room] = 'pass';
+    }
+  }
+  showToast(`✅ ลบปัญหาห้อง ${room} แล้ว`);
+  renderIssueRooms();
+}
+
+function showResolveAllPopup(room) {
+  pendingResolveRoom = room;
+  pendingResolveIssueId = null;
+  document.getElementById('resolve-all-title').textContent = `แก้ไขทุกปัญหาในห้อง ${room}?`;
+  document.getElementById('popup-resolve-all').classList.add('show');
+}
+function confirmResolveAll() {
+  closePopup('popup-resolve-all');
+  if (!pendingResolveRoom) return;
+  const room = pendingResolveRoom;
+  addLog({ type:'resolve', user:currentUser, room, spot:'ทุกจุด', ts:new Date() });
+  delete issueRooms[room];
+  if (roomStatus[room] === 'issue') roomStatus[room] = 'pass';
+  showToast(`✅ ห้อง ${room} แก้ไขครบแล้ว ลบออกจากรายการ`);
+  renderIssueRooms();
+}
+
+// ===== LOG =====
+function addLog(entry) { activityLog.unshift(entry); }
+
+function renderLog() {
+  const list = document.getElementById('log-list');
+  if (!activityLog.length) {
+    list.innerHTML = '<div class="log-empty"><div class="e-icon">📋</div><div class="e-title">ยังไม่มีประวัติ</div></div>';
+    return;
+  }
+  const groups = {};
+  activityLog.forEach(entry => {
+    const dateKey = entry.ts.toLocaleDateString('th-TH', {day:'numeric',month:'long',year:'numeric'});
+    if (!groups[dateKey]) groups[dateKey] = [];
+    groups[dateKey].push(entry);
+  });
+  let html = '';
+  Object.entries(groups).forEach(([date, entries]) => {
+    html += `<div class="log-day-label">${date}</div>`;
+    entries.forEach(e => {
+      let dotClass = e.type === 'resolve' ? 'pass' : e.type;
+      let action = '';
+      if (e.type === 'upload')  action = `${e.user} ส่งรูปห้อง ${e.room} — ${e.count} รูป`;
+      else if (e.type === 'pass')    action = `${e.user} ตรวจผ่านห้อง ${e.room} (${e.spot})`;
+      else if (e.type === 'issue')   action = `${e.user} แจ้งปัญหาห้อง ${e.room} (${e.spot})`;
+      else if (e.type === 'resolve') action = `${e.user} แก้ไขปัญหาห้อง ${e.room} (${e.spot})`;
+      const timeStr = e.ts.toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
+      html += `<div class="log-item">
+        <div class="log-dot-wrap"><div class="log-dot ${dotClass}"></div></div>
+        <div class="log-body"><div class="log-action">${action}</div><div class="log-meta">ห้อง ${e.room}</div></div>
+        <div class="log-time">${timeStr}</div>
+      </div>`;
+    });
+  });
+  list.innerHTML = html;
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+document.getElementById('login-name').addEventListener('keydown', e => { if(e.key==='Enter') handleLogin(); });
+</script>
+</body>
+</html>
